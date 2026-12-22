@@ -1,0 +1,48 @@
+/* What every page shares: the colours, the lettering, the drawn icons, the controls' list (js/controls.js).
+   Black and silver, flat, and as little of it as does the job. A team's colour is used only where the teams must be told
+   apart; red only for the device and the last of your health. */
+
+:root {
+  --black: #0c0d0f;
+  --grey: #8a8e95; /* quiet things on black, spent things */
+  --silver: #c9ccd1;
+  --bright: #f2f3f5; /* what must be read */
+  --you: #f29a2e;
+  --them: #2c4cb4;
+  --alarm: #cf1f2e;
+  /* Lettering straight on the picture is silver with a hard thin black edge: the silver reads by itself on the dark
+     stone, the edge on the sky, the smoke and the white of a flash. The blue team's is too dark for that and has a silver
+     edge. */
+  --ink: var(--bright);
+  --rim: #0c0d0f;
+  --groove: rgba(12, 13, 15, 0.5); /* the empty part of a line that shows a share */
+  --edge: 1px 0 var(--rim), -1px 0 var(--rim), 0 1px var(--rim), 0 -1px var(--rim), 1px 1px var(--rim), -1px 1px var(--rim), 1px -1px var(--rim), -1px -1px var(--rim);
+  --edge-silver: 1px 0 #dcdee1, -1px 0 #dcdee1, 0 1px #dcdee1, 0 -1px #dcdee1, 1px 1px #dcdee1, -1px 1px #dcdee1, 1px -1px #dcdee1, -1px -1px #dcdee1;
+  --sign: "Avenir Next Condensed", "Bahnschrift SemiCondensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --text-face: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  /* One pixel of the design, which is drawn for a window of 1440 x 900: everything on the HUD grows with the window. */
+  --s: clamp(0.82px, min(100vh / 900, 100vw / 1440), 1.7px);
+}
+
+[hidden] { display: none !important; }
+
+.icon { display: block; height: 1em; width: auto; flex: none; overflow: visible; fill: currentColor; }
+
+/* For a screen reader alone. */
+.read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; }
+
+/* The controls: a key, what it does. */
+.controls { display: grid; grid-template-columns: auto 1fr; gap: 0.5em 1.4em; margin: 0; color: var(--silver); line-height: 1.35; }
+.controls dt { color: var(--bright); font-weight: 600; white-space: nowrap; }
+.controls dd { margin: 0; }
+
+/* The keys to change (js/keysettings.js): what it does, the key that does it, a button. */
+.play-keys { display: grid; gap: 1px 0; }
+.play-keys-row { display: flex; justify-content: space-between; align-items: center; gap: 1em; color: var(--silver); }
+.play-key { min-width: 5.2em; padding: 0.22em 0.7em; border: 1px solid var(--grey); background: var(--black); color: var(--bright); font: 600 1em/1.35 var(--text-face); text-align: center; white-space: nowrap; cursor: pointer; }
+.play-key:hover { border-color: var(--bright); }
+.play-key.waiting-key { background: var(--silver); border-color: var(--silver); color: var(--black); }
+.play-key:focus-visible, .play-keys-reset:focus-visible, .play-settings-keys summary:focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
+.play-keys-said { margin: 0.7em 0 0.3em; color: var(--silver); font-size: 0.94em; line-height: 1.4; }
+.play-keys-reset { padding: 0; border: 0; background: none; color: var(--silver); font: inherit; font-size: 0.94em; text-decoration: underline; text-decoration-color: var(--grey); text-underline-offset: 0.3em; cursor: pointer; }
+.play-keys-reset:hover { color: var(--bright); text-decoration-color: currentColor; }

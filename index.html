@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Arena</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/friends.css">
+</head>
+<body class="web">
+  <div id="stage" aria-hidden="true"></div>
+
+  <main>
+    <h1>Arena</h1>
+
+    <form id="start" novalidate>
+      <fieldset class="kinds">
+        <legend class="read">Which game?</legend>
+        <label><input type="radio" name="kind" value="3v3"><span><b>3v3</b>First to 7, win by 2</span></label>
+        <label><input type="radio" name="kind" value="1v1"><span><b>1v1</b>Skirmish, first to 10</span></label>
+      </fieldset>
+      <fieldset class="maps" id="maps">
+        <legend class="read">Which map?</legend>
+      </fieldset>
+      <div id="record" hidden>
+        <fieldset>
+          <legend class="read">What are you playing with?</legend>
+          <label><input type="radio" name="device" value="mouse"><span>Mouse</span></label>
+          <label><input type="radio" name="device" value="trackpad"><span>Trackpad</span></label>
+        </fieldset>
+        <label class="agree">
+          <input type="checkbox" id="agreed">
+          <span>Record my matches to improve the game. A recording holds what happened in the match and a random number for this browser, never your name or address.</span>
+        </label>
+      </div>
+    </form>
+    <div class="go">
+      <button type="submit" form="start" id="play">Play</button>
+      <p id="notice" role="status"></p>
+    </div>
+    <div class="more">
+      <button type="button" id="forget" hidden>Delete my matches</button>
+    </div>
+  </main>
+
+  <section id="how">
+    <h2>How to play</h2>
+    <dl id="rules"></dl>
+    <h2>Controls</h2>
+  </section>
+
+  <script type="module" src="js/webstart.js"></script>
+</body>
+</html>

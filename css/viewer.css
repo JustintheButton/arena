@@ -1,0 +1,479 @@
+/* The viewer: the picture, the HUD (js/hud.js, js/hands.js, js/feedback.js) and the tools for watching.
+   The HUD is black words, numbers and thin lines straight on the picture, each with a thin silver edge (base.css).
+   Lengths are in --s, a pixel of the design at 1440 x 900. */
+
+:root {
+  --team0: var(--you);
+  --team1: var(--them);
+  --panel: rgba(12, 13, 15, 0.84); /* behind the tools' dense numbers only */
+  --text: var(--bright);
+  --muted: var(--silver);
+  --under: 0px; /* what the replay bar and the camera buttons take at the bottom */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--black);
+  font-family: var(--text-face);
+  color: var(--text);
+}
+
+body { --under: 64px; }
+body.replay { --under: 96px; }
+body.play { --under: 0px; }
+
+#view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+#hud {
+  --gap: calc(var(--s) * 30); /* from the edges of the window */
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  color: var(--ink);
+  text-shadow: var(--edge);
+}
+.team0-name { color: var(--team0); text-shadow: var(--edge); }
+.team1-name { color: var(--team1); text-shadow: var(--edge-silver); }
+
+#hud button { pointer-events: auto; }
+#hud .icon path, .killcam .icon path { stroke: var(--rim); stroke-width: 2px; stroke-linejoin: round; paint-order: stroke; vector-effect: non-scaling-stroke; }
+
+/* A share of something, as a line. */
+.thin { position: relative; display: block; height: calc(var(--s) * 3); background: var(--groove); box-shadow: 0 0 0 1px var(--rim); }
+.thin > i { position: absolute; inset: 0; background: var(--ink); transform-origin: 0 50%; }
+
+/* ---- the score and the clock ---- */
+
+#scorebar {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--s) * 14);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: calc(var(--s) * 3) calc(var(--s) * 24);
+  align-items: center;
+  font-family: var(--sign);
+  line-height: 1;
+  white-space: nowrap;
+}
+.sb-team { display: flex; align-items: center; gap: calc(var(--s) * 14); }
+.sb-team:first-child { justify-content: flex-end; }
+.score, #timer { font-size: calc(var(--s) * 36); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sb-clock { min-width: calc(var(--s) * 74); display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 8); }
+.sb-clock .icon { display: none; height: calc(var(--s) * 20); }
+.sb-clock.fuse { color: var(--alarm); }
+.sb-clock.fuse .icon { display: block; }
+
+.sb-alive { display: flex; gap: calc(var(--s) * 5); }
+.fig { display: block; transition: opacity 0.2s; }
+.fig .icon { height: calc(var(--s) * 19); }
+.fig.dead { opacity: 0.32; }
+
+/* A mark a round to win, filled as they are won. */
+.sb-pips { display: flex; gap: calc(var(--s) * 5); }
+#pips0 { justify-content: flex-end; }
+.sb-pips i { width: calc(var(--s) * 7); height: calc(var(--s) * 7); border-radius: 50%; background: var(--groove); box-shadow: 0 0 0 1px var(--rim), inset 0 0 0 1px var(--ink); }
+.sb-pips .won { background: var(--ink); }
+.sb-under { position: relative; height: calc(var(--s) * 20); }
+.sb-under > span { position: absolute; left: 50%; transform: translateX(-50%); font-size: calc(var(--s) * 17); font-weight: 600; line-height: calc(var(--s) * 20); }
+#phase:not(:empty) { top: calc(var(--s) * 21); }
+
+/* ---- the moments of a round ---- */
+
+#banner {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--s) * 96);
+  left: 0;
+  right: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+#banner p { margin: 0; }
+.mo-title { position: relative; font: 700 calc(var(--s) * 52) / 1.1 var(--sign); }
+.mo-line { font: 600 calc(var(--s) * 20) / 1.4 var(--text-face); }
+.mo-was { position: absolute; left: 0; right: 0; opacity: 0; }
+.team0 .mo-title { color: var(--team0); text-shadow: var(--edge); }
+.team1 .mo-title { color: var(--team1); }
+.plant .mo-title { color: var(--alarm); }
+
+/* Said over anything, the pause screen and the black before the first picture too. */
+#message { position: absolute; z-index: 25; left: 0; right: 0; top: 34%; color: var(--bright); text-shadow: var(--edge); text-align: center; font: 600 calc(var(--s) * 24) / 1.3 var(--text-face); }
+#message::first-letter { text-transform: uppercase; }
+
+/* ---- the teams' players: names with a thin line of health; the first team at the left, the other at the right ---- */
+
+.panels {
+  position: absolute;
+  top: calc(var(--s) * 18);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 200px;
+}
+#panels0 { left: var(--gap); }
+#panels1 { right: var(--gap); }
+
+.pp { font-size: 13px; }
+.pp .top { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+.pp .name { font: 600 calc(var(--s) * 18) / 1.25 var(--sign); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp .slot { margin-right: 6px; }
+.pp .state { font-weight: 600; }
+.pp .gun { margin-left: auto; font-size: 12px; }
+.pp .abl + .gun { margin-left: 0; }
+
+.pp .thin { margin: 3px 1px 5px; }
+.pp .thin > i { transition: transform 0.2s; }
+.pp .nums { display: flex; align-items: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pp .nums .icon { height: 10px; margin-right: 5px; }
+.pp .nums b { min-width: 28px; margin-right: 8px; font-weight: 600; }
+.pp.dead > * > :not(.top), .pp.dead .name, .pp.dead .gun, .pp.dead .abl { opacity: 0.4; }
+.pp.blind .name::after { content: " blinded"; opacity: 0.6; }
+
+/* Four or five a side: smaller ones, so each team's column stays short (js/hud.js). */
+.panels.small { gap: 3px; width: 180px; }
+.panels.small .pp { font-size: 11px; }
+.panels.small .pp .top { min-height: 18px; }
+.panels.small .pp .name { font-size: 15px; }
+.panels.small .pp .thin { height: 2px; margin: 2px 1px 3px; }
+
+/* A person playing sees their team-mates only, and of them the name and the line. */
+body.play .panels { width: calc(var(--s) * 104); }
+body.play .pp :is(.nums, .state, .abl, .gun) { display: none; }
+
+/*
+ * Where the panels end, for what sits under them (the kill feed, the debug panel): 150px for one or two a side,
+ * further down for three (full panels) and four or five (small ones). body.size<N> is set by js/hud.js.
+ */
+body { --panels-end: 146px; }
+body.size3 { --panels-end: 210px; }
+body.size4 { --panels-end: 222px; }
+body.size5 { --panels-end: 272px; }
+body.play { --panels-end: calc(var(--s) * 18); }
+
+/* ---- the kill feed: who, with what, whom ---- */
+
+#killfeed {
+  position: absolute;
+  z-index: 1;
+  top: var(--panels-end);
+  right: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--s) * 6);
+  font: 600 calc(var(--s) * 18) / 1.25 var(--sign);
+}
+#killfeed li { display: flex; align-items: center; gap: calc(var(--s) * 11); white-space: nowrap; }
+#killfeed .how { position: relative; display: flex; align-items: center; gap: calc(var(--s) * 8); }
+#killfeed .icon { height: calc(var(--s) * 15); }
+#killfeed .icon-knife { height: calc(var(--s) * 11); }
+#killfeed .mine { font-weight: 700; } /* what you did, and what was done to you */
+
+/* ---- the crosshair ---- */
+
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+}
+#crosshair i { position: absolute; left: 11px; top: 11px; width: 2px; height: 2px; background: #fff; box-shadow: 0 0 0 1px var(--black); }
+#crosshair::before, #crosshair::after {
+  content: "";
+  position: absolute;
+  background:
+    linear-gradient(#fff, #fff) 0 0 / var(--bar) no-repeat,
+    linear-gradient(#fff, #fff) 100% 100% / var(--bar) no-repeat;
+  filter: drop-shadow(0 0 0.5px var(--black)) drop-shadow(0 0 0.5px var(--black));
+}
+#crosshair::before { --bar: 2px 7px; left: 11px; top: 0; width: 2px; height: 24px; }
+#crosshair::after { --bar: 7px 2px; left: 0; top: 11px; width: 24px; height: 2px; }
+#crosshair[data-hand="knife"]::before { display: none; }
+#crosshair.waiting::before, #crosshair.waiting::after { opacity: 0.35; }
+
+/* A hit: four ticks. The head: longer, with a dot over them. A kill: longer still, closing to a cross. */
+#hitmarker { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); opacity: 0; }
+#hitmarker i { position: absolute; left: 21px; top: 21px; width: 2px; height: 8px; transform-origin: 1px 1px; background: #fff; box-shadow: 0 0 0 1px var(--black); }
+#hitmarker i:nth-child(1) { transform: rotate(45deg) translateY(10px); }
+#hitmarker i:nth-child(2) { transform: rotate(135deg) translateY(10px); }
+#hitmarker i:nth-child(3) { transform: rotate(225deg) translateY(10px); }
+#hitmarker i:nth-child(4) { transform: rotate(315deg) translateY(10px); }
+#hitmarker[data-kind="head"] i { height: 12px; }
+#hitmarker[data-kind="head"]::after { content: ""; position: absolute; left: 19.5px; top: -3px; width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--black); }
+#hitmarker[data-kind="kill"] i { width: 3px; height: 16px; }
+
+/* Where a hit on you came from: a thin arc on that side, well out from the crosshair. */
+#hurt { position: absolute; left: 50%; top: 50%; }
+#hurt i { position: absolute; left: 0; top: 0; }
+#hurt svg { display: block; width: calc(var(--s) * 400); height: calc(var(--s) * 400); margin: calc(var(--s) * -200); overflow: visible; fill: var(--ink); stroke: var(--rim); stroke-width: 1px; }
+
+/* ---- the first-person view's corners ---- */
+
+#fpwho { position: absolute; left: 50%; bottom: calc(var(--under) + 10px); transform: translateX(-50%); font: 600 17px/1.2 var(--sign); white-space: nowrap; }
+
+#vitals, #hands { position: absolute; bottom: calc(var(--under) + var(--s) * 24); font-family: var(--sign); line-height: 1; font-variant-numeric: tabular-nums; }
+#vitals { left: var(--gap); text-shadow: var(--edge); width: calc(var(--s) * 150); }
+#fphealth, #fpammo b { font-size: calc(var(--s) * 48); font-weight: 600; }
+.vt-armor { margin-left: calc(var(--s) * 14); font-size: calc(var(--s) * 22); font-weight: 600; }
+.vt-armor b { font-weight: inherit; }
+.vt-armor .icon { display: inline-block; height: calc(var(--s) * 15); margin-right: calc(var(--s) * 6); vertical-align: -0.02em; }
+.vt-armor.none { opacity: 0.4; }
+#vitals .thin, #hands .thin { margin-top: calc(var(--s) * 5); }
+#vitals .vt-lost { background: var(--grey); transition: transform 0.3s ease-out 0.25s; }
+#vitals.low #fphealth { color: var(--alarm); }
+#vitals.low .vt-left { background: var(--alarm); }
+
+/* Stacked against the edge of the window, clear of the weapon in the hands; what moves under it all the same (a reload,
+   an arm) is black, so the edge is wider here. */
+#hands { right: var(--gap); display: grid; justify-items: end; row-gap: calc(var(--s) * 9); text-shadow: var(--edge); }
+#hands .icon path { stroke-width: 4px; }
+.hd-kit { display: flex; align-items: center; gap: calc(var(--s) * 18); }
+.hd-art .icon { height: calc(var(--s) * 21); }
+.hd-art .icon-knife { height: calc(var(--s) * 17); }
+#fpammo { min-width: calc(var(--s) * 104); text-align: right; white-space: nowrap; }
+#fpammo i { font-size: calc(var(--s) * 20); font-style: normal; font-weight: 600; }
+/* The magazine; while a weapon is drawn or loaded, how far that is. */
+#hands .thin { width: calc(var(--s) * 104); margin-top: calc(var(--s) * -4); }
+[data-hand="knife"] #fpammo, [data-hand="knife"]:not(.drawing) .thin { visibility: hidden; }
+.drawing .hd-art, .drawing #fpammo, .reloading #fpammo { opacity: 0.65; }
+
+.hd-slots { position: absolute; right: 0; bottom: calc(100% + var(--s) * 16); display: grid; gap: calc(var(--s) * 11); opacity: 0; }
+.hd-slot { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--s) * 14); opacity: 0.45; }
+.hd-slot.on { opacity: 1; }
+.hd-slot b { font-size: calc(var(--s) * 18); font-weight: 700; }
+.hd-slot .icon { height: calc(var(--s) * 17); }
+.hd-slot .icon-knife { height: calc(var(--s) * 12); }
+
+/* The smokes and the flashes left. */
+.abl { margin-left: auto; display: inline-flex; gap: 8px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ab { display: inline-flex; align-items: center; gap: 4px; transition: opacity 0.2s; }
+.ab .icon { height: 12px; }
+.ab.none { opacity: 0.32; }
+
+#fpabl { position: relative; display: flex; gap: calc(var(--s) * 14); }
+#fpabl .ab .icon { height: calc(var(--s) * 21); }
+#fpabl .ab b { font-size: calc(var(--s) * 20); font-weight: 700; }
+#fpabl .ab b:empty, .abl .ab b:empty { display: none; }
+#fpabl:has(.held) .ab:not(.held) { opacity: 0.32; }
+#fpabl .dist { position: absolute; right: calc(100% + var(--s) * 14); top: 50%; transform: translateY(-50%); font-size: calc(var(--s) * 20); font-weight: 700; white-space: nowrap; }
+
+/* ---- under the crosshair: planting, defusing, what E would do, the magazine ---- */
+
+#progress { position: absolute; left: 50%; top: calc(50% + var(--s) * 62); width: calc(var(--s) * 200); transform: translateX(-50%); text-align: center; }
+.pg-label, #prompt, #need { font: 600 calc(var(--s) * 17) / 1.3 var(--text-face); }
+.pg-label { margin-bottom: calc(var(--s) * 7); }
+/* The checkpoint: a defuse that reaches it is kept. */
+.thin > .pg-mark { inset: calc(var(--s) * -4) auto calc(var(--s) * -4) auto; width: 2px; }
+#prompt, #need { position: absolute; left: 50%; top: calc(50% + var(--s) * 62); transform: translateX(-50%); white-space: nowrap; }
+#need { top: calc(50% + var(--s) * 92); }
+
+/* ---- watching: the cameras, the status line, the players' numbers ---- */
+
+#cams { position: absolute; left: calc(var(--gap) - 10px); bottom: 14px; display: flex; }
+#cams button, #replaybar button { padding: 6px 10px; border: 0; background: none; color: inherit; font: 600 15px/1.2 var(--sign); text-shadow: inherit; cursor: pointer; }
+#cams button:hover, #replaybar button:hover,
+#cams button.active, #replaybar button.active { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+#hud button:focus-visible, #rp-seek:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+#cams kbd { margin-left: 2px; font: inherit; opacity: 0.7; }
+
+#status { position: absolute; right: var(--gap); bottom: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Slot numbers floating over the figures in the overview cameras. */
+#labels { position: absolute; inset: 0; overflow: hidden; }
+#labels span { position: absolute; left: 0; top: 0; font: 800 17px/20px var(--sign); text-align: center; will-change: transform; }
+#labels span.dead { opacity: 0.4; }
+
+/* Over a player's label in the overview cameras: a small bar while planting or defusing. */
+#labels i.use { position: absolute; left: 50%; bottom: 100%; width: 38px; height: 5px; transform: translateX(-50%); background: var(--rim); border: 1px solid var(--rim); overflow: hidden; }
+#labels i.use > i { position: absolute; inset: 0; background: var(--alarm); transform-origin: 0 50%; }
+#labels i.use.defuse > i { background: var(--ink); }
+
+/* Each team's side, over its players. */
+.side-tag { font: 600 15px/19px var(--sign); }
+
+/* The side tags push the players down: the kill feed and the debug panel move with them. */
+body.objective:not(.play) #killfeed { top: calc(var(--panels-end) + 26px); }
+body.objective #debugpanel { top: calc(var(--panels-end) + 26px); }
+body.objective.replay #debugpanel { top: calc(var(--panels-end) + 16px); }
+
+/* Replay bar, along the bottom above the camera buttons. */
+#replaybar {
+  position: absolute;
+  left: calc(var(--gap) - 10px);
+  right: 150px; /* leaves the sound button */
+  bottom: 48px;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+#rp-play { width: 40px; }
+#rp-seek { flex: 1; min-width: 80px; margin: 0 14px; accent-color: var(--silver); cursor: pointer; }
+#rp-time { min-width: 96px; text-align: center; font-variant-numeric: tabular-nums; }
+#rp-speeds { display: flex; }
+
+#replay-warning { position: absolute; bottom: calc(var(--under) + 40px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 480px)); font-size: 14px; font-weight: 600; line-height: 1.35; text-align: center; }
+
+/* Debug overlay panel (G), right side under team 1's panels. */
+#debugpanel {
+  position: absolute;
+  z-index: 1;
+  top: var(--panels-end);
+  right: 0;
+  width: 284px;
+  padding: 9px 14px 12px;
+  background: var(--panel);
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--bright);
+  text-shadow: none;
+  pointer-events: auto; /* #hud lets the pointer through; the panel takes it, so its tooltips show */
+}
+
+/* With the debug panel open the kill feed moves to its left (panel width and a gap). */
+body.debug #killfeed { right: 296px; }
+
+#debugpanel.stale > :not(.dbg-title) { opacity: 0.45; }
+.dbg-title { font: 700 16px/1.25 var(--sign); margin-bottom: 6px; }
+.dbg-depth { display: block; width: 256px; height: auto; image-rendering: pixelated; background: #000; }
+.dbg-caption { margin: 4px 0 8px; color: var(--muted); font-size: 11px; }
+.dbg-head { margin-top: 8px; color: var(--muted); font-weight: 600; }
+.dbg-enemy, .dbg-state { display: flex; align-items: center; gap: 5px; margin-top: 3px; }
+.dbg-who { min-width: 24px; font-weight: 700; }
+.dbg-dist { margin-left: auto; }
+.dbg-mark { padding: 0 6px; background: #3a3d43; color: #fff; font-weight: 600; font-size: 11px; }
+.dbg-mark.on { background: var(--bright); color: var(--black); }
+.dbg-sound { display: grid; grid-template-columns: 62px 1fr 56px 38px; gap: 4px; margin-top: 2px; }
+.dbg-cols { color: var(--muted); font-size: 11px; }
+.dbg-age { text-align: right; }
+.dbg-none { color: var(--muted); }
+.dbg-state { margin-top: 10px; gap: 10px; }
+
+/* In replay mode the debug panel stays clear of the bar. */
+body.replay #debugpanel { top: calc(var(--panels-end) - 10px); }
+
+/* Under three to five panels a side the debug panel can reach the bottom of the window: it scrolls instead, and ends
+   8px above what sits at the bottom right (the sound controls, 80px up; in replay mode the bar, 88px up). Its top is
+   --panels-end, 10px higher in replay mode, 26px (16px in replay mode) lower in the objective mode. 2v2 is as before. */
+body.size3 #debugpanel, body.size4 #debugpanel, body.size5 #debugpanel {
+  max-height: calc(100vh - var(--panels-end) - 88px);
+  overflow-y: auto;
+}
+body.replay.size3 #debugpanel, body.replay.size4 #debugpanel, body.replay.size5 #debugpanel {
+  max-height: calc(100vh - var(--panels-end) - 86px);
+}
+body.objective.size3 #debugpanel, body.objective.size4 #debugpanel, body.objective.size5 #debugpanel {
+  max-height: calc(100vh - var(--panels-end) - 114px);
+}
+body.objective.replay.size3 #debugpanel, body.objective.replay.size4 #debugpanel,
+body.objective.replay.size5 #debugpanel {
+  max-height: calc(100vh - var(--panels-end) - 112px);
+}
+
+/* ---- the keyboard overlay (K), bottom left over the health; js/keysview.js ---- */
+
+#keys {
+  position: absolute;
+  left: 0;
+  bottom: 52px;
+  font-size: 11px;
+  color: var(--bright);
+  text-shadow: none;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+body.replay #keys { bottom: 98px; }
+/* Over the first-person view's health (and at the very bottom in play mode, where there are no camera buttons). */
+#fpstats:not([hidden]) ~ #keys { bottom: calc(var(--under) + var(--s) * 96 + 4px); }
+
+.keys-full, .kc { background: var(--panel); }
+.keys-full { padding: 9px 12px 8px; }
+.keys-top { display: flex; align-items: center; gap: 8px; }
+
+/*
+ * A key cap. Its fill (i) has the key's level as opacity: solid in --held while the key is held, a tint
+ * in --fade fading out after it is let go.
+ */
+.keys-full { --held: #f2f3f5; --held-text: #0c0d0f; --fade: #8a8e95; }
+
+.kk, .kbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #2f3237;
+  color: var(--muted);
+}
+
+.kk > b, .kbtn > b { position: relative; font-weight: 700; }
+.kfill { position: absolute; inset: 0; background: var(--fade); opacity: 0; }
+.held > .kfill { background: var(--held); }
+.kk.held, .kbtn.held { color: var(--held-text); }
+
+.keys-wasd { display: grid; grid-template-columns: repeat(3, 22px); grid-auto-rows: 22px; gap: 3px; }
+.keys-wasd .kk { font-size: 12px; }
+.keys-mods { display: grid; grid-template-columns: repeat(3, 42px); grid-auto-rows: 22px; gap: 3px; }
+.ksmall { font-size: 11px; }
+
+/* The mouse: the left button is fire. */
+.keys-mouse { position: relative; display: inline-block; width: 28px; height: 40px; border-radius: 13px 13px 12px 12px; background: #2f3237; overflow: hidden; }
+.keys-mouse .kbtn { position: absolute; left: 0; top: 0; width: 14px; height: 17px; border-right: 2px solid var(--black); border-bottom: 2px solid var(--black); }
+.kbtn-r { position: absolute; right: 0; top: 0; width: 14px; height: 17px; border-bottom: 2px solid var(--black); }
+
+.keys-aim { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+/* The turn of this tick: the dot's offset from the centre. */
+.keys-turn { position: relative; width: 30px; height: 30px; border-radius: 50%; background: #2f3237; }
+.kdot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #f2f3f5; will-change: transform; }
+
+.keys-speed { color: var(--muted); font-size: 10px; white-space: nowrap; }
+.keys-speed b { color: var(--text); font-size: 12px; margin-right: 2px; }
+.keys-speed.fast b, .kc-speed.fast { color: var(--bright); }
+
+/* The last two seconds, newest at the right edge; one row per key. */
+.keys-history { display: flex; gap: 4px; margin-top: 6px; }
+.keys-labels { display: flex; flex-direction: column; width: 34px; text-align: right; color: var(--muted); font-size: 8px; }
+.keys-labels span { height: 9px; line-height: 7px; } /* ROW_PX in js/keysview.js */
+.keys-canvas { display: block; border-right: 2px solid var(--muted); }
+
+/* Overview cameras: one small cluster per player, keys lit in the team colour. */
+.keys-compact { display: flex; gap: 3px; }
+.kc { display: flex; align-items: center; gap: 5px; padding: 4px 8px 4px 0; }
+.kc-slot { align-self: stretch; display: grid; place-items: center; min-width: 20px; margin: -4px 2px -4px 0; font: 800 15px/1 var(--sign); background: var(--team0); color: var(--black); }
+.kc.team1 .kc-slot { background: var(--team1); color: #ffffff; }
+.kc-wasd { display: grid; grid-template-columns: repeat(3, 11px); grid-auto-rows: 11px; gap: 2px; }
+.kc-marks { display: grid; grid-template-columns: repeat(6, 13px); gap: 2px; }
+.kc .kk { font-size: 9px; }
+.kc .kc-mark { height: 16px; }
+.kc { --held: var(--team0); --held-text: #0c0d0f; --fade: var(--team0); }
+.kc.team1 { --held: #7f98f0; --held-text: #0c0d0f; --fade: #7f98f0; }
+.kc-speed { min-width: 22px; text-align: right; font-size: 10px; color: var(--muted); }
+.kc.dead { opacity: 0.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  #vitals .vt-lost, .pp .thin > i { transition: none; }
+}

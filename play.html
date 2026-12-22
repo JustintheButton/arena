@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arena viewer</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/viewer.css">
+  <link rel="stylesheet" href="css/play.css">
+  <link rel="stylesheet" href="css/match.css">
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="hud">
+    <div id="labels"></div>
+
+    <!-- Who is alive, the rounds won and the clock, a mark a round under them (js/hud.js). -->
+    <div id="scorebar">
+      <span class="sb-team"><span class="sb-alive" id="alive0"></span><b class="score team0-name" id="score0">0</b></span>
+      <span class="sb-clock" id="clock"><b id="timer">0:00</b></span>
+      <span class="sb-team"><b class="score team1-name" id="score1">0</b><span class="sb-alive" id="alive1"></span></span>
+      <span class="sb-pips" id="pips0"></span>
+      <span class="sb-under"><span id="side" hidden></span><span id="phase"></span></span>
+      <span class="sb-pips" id="pips1"></span>
+    </div>
+
+    <!-- The moments of a round (js/moments.js), under the score and clear of the middle. -->
+    <div id="banner" role="status" hidden></div>
+
+    <div class="panels" id="panels0"></div>
+    <div class="panels" id="panels1"></div>
+
+    <ol id="killfeed"></ol>
+
+    <div id="message">Connecting…</div>
+
+    <!-- The objective mode (js/objective.js): the plant or defuse bar, the prompt. -->
+    <div id="progress" hidden>
+      <div class="pg-label"></div>
+      <div class="thin"><i class="pg-fill"></i><i class="pg-mark"></i></div>
+    </div>
+    <div id="prompt" hidden></div>
+    <div id="need" hidden></div>
+
+    <!-- The crosshair and what it says of hits (js/feedback.js). -->
+    <div id="hurt"></div>
+    <div id="crosshair" hidden><i></i></div>
+    <div id="hitmarker" hidden><i></i><i></i><i></i><i></i></div>
+
+    <!-- The first-person view's corners (js/hands.js). -->
+    <div id="fpstats" hidden>
+      <div id="fpwho"></div>
+      <div id="vitals">
+        <b id="fphealth">0</b>
+        <span class="vt-armor"><b id="fparmor">0</b></span>
+        <span class="thin"><i class="vt-lost"></i><i class="vt-left"></i></span>
+      </div>
+      <div id="hands">
+        <span class="hd-slots" hidden></span>
+        <span class="hd-kit"><span class="hd-art"></span></span>
+        <span id="fpammo"></span>
+        <span class="thin"><i class="hd-line"></i></span>
+      </div>
+    </div>
+
+    <div id="cams">
+      <button type="button" data-cam="top" title="Top-down (T)">Top <kbd>T</kbd></button>
+      <button type="button" data-cam="free" title="Free camera (F)">Free <kbd>F</kbd></button>
+      <button type="button" data-cam="1" title="First person, player 1">P1 <kbd>1</kbd></button>
+      <button type="button" data-cam="2" title="First person, player 2">P2 <kbd>2</kbd></button>
+      <button type="button" data-cam="3" title="First person, player 3">P3 <kbd>3</kbd></button>
+      <button type="button" data-cam="4" title="First person, player 4">P4 <kbd>4</kbd></button>
+    </div>
+
+    <div id="keys" hidden></div>
+    <div id="debugpanel" hidden></div>
+    <div id="replay-warning" hidden></div>
+    <div id="replaybar" hidden>
+      <button type="button" id="rp-play" title="Play / pause (Space)">❚❚</button>
+      <input type="range" id="rp-seek" min="0" max="0" step="1" value="0" tabindex="-1" aria-label="Position in the replay">
+      <span id="rp-time">0:00 / 0:00</span>
+      <span id="rp-speeds">
+        <button type="button" data-speed="0.25" title="Speed 0.25x (comma slows down)">0.25×</button>
+        <button type="button" data-speed="0.5">0.5×</button>
+        <button type="button" data-speed="1">1×</button>
+        <button type="button" data-speed="2">2×</button>
+        <button type="button" data-speed="4" title="Speed 4x (period speeds up)">4×</button>
+      </span>
+    </div>
+
+    <div id="status">connecting…</div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

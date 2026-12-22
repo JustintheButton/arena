@@ -1,0 +1,130 @@
+/* A friends match (js/killcam.js, js/matchover.js) and the picture on the friends start page. */
+
+/* Behind the start page's words: the picture alone. */
+.bare #hud, .bare .play-line { display: none; }
+
+.friends #status { display: none; }
+
+/* Few words on the picture: how the game goes is told on the start page. */
+.friends :is(.pg-label, .killcam-line, .killcam-skip, .killcam-gun span) { display: none; }
+.friends .mo-line:empty { display: none; }
+.friends :is(#prompt, #need) { display: flex; align-items: center; gap: 0.5em; }
+.friends :is(#prompt, #need) kbd { min-width: 1.7em; padding: 0.1em 0.4em; background: var(--black); color: var(--bright); font: inherit; text-align: center; text-shadow: none; }
+
+/* A match that runs in the page, while its files come: black, one word where "Click to play" will stand, and a line. */
+.loading { background: var(--black); }
+.loading #view, .loading #hud > :not(#message), .loading .audio-bar { visibility: hidden; }
+.loading #message { top: auto; right: auto; left: clamp(24px, 6.6vw, 170px); bottom: clamp(32px, 9vh, 130px); transform: none; padding-bottom: 0.4em; color: var(--bright); font: 700 clamp(38px, calc(var(--s) * 50), 82px) / 1.1 var(--sign); text-shadow: none; text-align: left; font-variant-numeric: tabular-nums; }
+.loading #message::after { content: ""; position: absolute; left: 0; bottom: 0; width: calc(var(--s) * 260); height: 3px; background: linear-gradient(var(--silver), var(--silver)) 0 / calc(100% * var(--loaded, 0)) 100% no-repeat, var(--grey); }
+
+/* ---- the minimap, top left (js/minimap.js); the team-mates' names stand under it ---- */
+
+#minimap { position: absolute; top: calc(var(--s) * 18); left: var(--gap); width: calc(var(--s) * var(--mw)); height: calc(var(--s) * var(--mh)); }
+.friends .panels { top: calc(var(--s) * (30 + var(--mh, 0))); }
+
+/* ---- the scoreboard while Tab is held (js/scoreboard.js) ---- */
+
+.board { position: absolute; top: 50%; left: 50%; width: calc(var(--s) * 560); transform: translate(-50%, -50%); padding: calc(var(--s) * 22) calc(var(--s) * 30); background: var(--panel); color: var(--silver); font: 500 calc(var(--s) * 18) / 1.3 var(--text-face); }
+.board-side + .board-side { margin-top: calc(var(--s) * 22); }
+.board-row { display: grid; grid-template-columns: 1fr calc(var(--s) * 60) calc(var(--s) * 80) calc(var(--s) * 80); align-items: baseline; padding: calc(var(--s) * 5) 0; font-variant-numeric: tabular-nums; }
+.board-row > :nth-child(n + 2) { text-align: right; }
+.board-row b { color: var(--bright); font-weight: 600; }
+.board-head { border-bottom: 1px solid var(--grey); font-size: calc(var(--s) * 15); }
+.board-head > b:first-child { font: 700 calc(var(--s) * 26) / 1.2 var(--sign); }
+.board-side.team0 .board-head > b:first-child { color: var(--you); }
+.board-side.team1 .board-head > b:first-child { color: #6f8dff; } /* --them, light enough for black */
+.board-head > .board-score { font: 700 calc(var(--s) * 26) / 1.2 var(--sign); }
+.board-row.me .board-name { color: var(--bright); font-weight: 700; }
+.board-row.dead { opacity: 0.5; }
+
+/* ---- the replay of a death: a thin frame round the picture, for these are not your eyes ---- */
+
+.killcam {
+  --gap: calc(var(--s) * 36);
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  overflow: hidden;
+  border: calc(var(--s) * 4) solid var(--black);
+  pointer-events: none;
+  user-select: none;
+  color: var(--ink);
+  font: 600 calc(var(--s) * 18) / 1.35 var(--text-face);
+  text-shadow: var(--edge);
+}
+
+.in-killcam #scorebar, .in-killcam .panels, .in-killcam #killfeed, .in-killcam #banner, .in-killcam #need,
+.in-killcam #progress, .in-killcam #prompt, .in-killcam #fpstats, .in-killcam #keys, .in-killcam .play-line,
+.in-killcam #minimap, .in-killcam .board, .in-killcam #hurt, .in-killcam .play-gear, .in-killcam .audio-bar { visibility: hidden !important; }
+
+.killcam p { margin: 0; }
+.killcam-top { position: absolute; top: calc(var(--s) * 26); left: var(--gap); }
+.killcam-title { font: 700 calc(var(--s) * 40) / 1.15 var(--sign); }
+.killcam-gun { display: flex; align-items: center; gap: calc(var(--s) * 12); }
+.killcam-gun .icon { height: calc(var(--s) * 16); }
+.killcam-gun .icon-knife { height: calc(var(--s) * 12); }
+
+.killcam-foot { position: absolute; left: var(--gap); right: var(--gap); bottom: calc(var(--s) * 30); display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.killcam-line { font-size: calc(var(--s) * 24); }
+
+/* What the bot knew, from the start to the shot: nothing (an empty line), where it saw you last (dashes), you (a full one). */
+.killcam-strip { position: relative; grid-column: 1 / -1; display: flex; height: calc(var(--s) * 4); margin-top: calc(var(--s) * 12); background: var(--groove); box-shadow: 0 0 0 1px var(--rim); }
+.killcam-strip span { flex: 1 1 0; }
+.killcam-strip .remembers { background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 12px); }
+.killcam-strip .sees { background: var(--ink); }
+.killcam-head { position: absolute; inset: calc(var(--s) * -6) 0; border-left: calc(var(--s) * 3) solid var(--ink); filter: drop-shadow(1px 0 0 var(--rim)) drop-shadow(-1px 0 0 var(--rim)); }
+
+.killcam-you { position: absolute; top: 0; left: 0; color: var(--you); text-shadow: var(--edge); font: 800 calc(var(--s) * 20) / 1.25 var(--sign); }
+.killcam.done .killcam-you { visibility: hidden; }
+
+/* ---- the end of a match, the one loud thing in the game: silver for yours, black for theirs ---- */
+
+.match-over {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 40px clamp(24px, 6.6vw, 170px) clamp(32px, 9vh, 130px);
+  overflow: auto;
+  background: var(--black);
+  color: var(--bright);
+  font: clamp(16px, calc(var(--s) * 19), 30px) / 1.45 var(--text-face);
+}
+.match-over.won { background: var(--silver); color: var(--black); }
+
+.match-over h1 { margin: 0 0 0.12em -0.03em; font: 900 clamp(40px, calc(var(--s) * 72), 120px) / 1 var(--sign); letter-spacing: -0.01em; }
+.match-over:is(.won, .lost) h1 { margin-bottom: 0.1em; font-size: clamp(64px, min(21vw, 38vh), 620px); line-height: 0.86; letter-spacing: -0.025em; }
+.match-over.lost h1 { color: var(--silver); font-size: clamp(48px, min(14.6vw, 38vh), 620px); }
+.match-over-line { margin: 0; }
+
+/* A row a side: its name, a mark for each round it won in the order they were played, how many. */
+.mv-score { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 0 1.6em; margin: 0 0 1.4em; font-weight: 600; }
+.mv-team { display: contents; }
+.mv-marks { display: flex; gap: 0.55em; }
+.mv-marks i { width: 0.5em; height: 0.5em; border-radius: 50%; }
+.mv-marks .took { background: currentColor; }
+.mv-number { font: 800 2em/1.2 var(--sign); font-variant-numeric: tabular-nums; }
+
+.match-over-again {
+  margin-top: 1.7em;
+  padding: 0.6em 1.9em;
+  border: 0;
+  background: var(--silver);
+  color: var(--black);
+  font: 700 1em/1.3 var(--text-face);
+  cursor: pointer;
+}
+.match-over-again:hover { background: var(--bright); }
+.won .match-over-again { background: var(--black); color: var(--silver); }
+.won .match-over-again:hover { color: #fff; }
+.match-over-again:active { transform: scale(0.98); }
+.match-over-again:disabled { opacity: 0.6; cursor: default; }
+.match-over-home { margin-top: 1.2em; color: inherit; font-size: 0.85em; text-underline-offset: 0.3em; }
+.match-over-error { margin: 1em 0 0; font-weight: 600; }
+.match-over-error:empty { display: none; }
+.match-over :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.match-over-again:focus-visible { outline-color: var(--bright); }
+.won .match-over-again:focus-visible { outline-color: var(--black); }

@@ -1,0 +1,140 @@
+/* Elements created by js/play.js, js/audio.js and js/smokemap.js, in the page's language (base.css; the colours are
+   repeated as fallbacks for a page that has this file alone, tests/play-harness.html). */
+
+[class^="play-"][hidden] { display: none !important; }
+
+/* ---- "Click to play": the start page's own look, over the game that waits ---- */
+
+.play-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0 clamp(24px, 6.6vw, 170px) clamp(32px, 9vh, 130px);
+  background: rgba(12, 13, 15, 0.72);
+  color: var(--silver, #c9ccd1);
+  font: calc(var(--s, 1px) * 16) / 1.4 var(--text-face, "Avenir Next", "Segoe UI", system-ui, sans-serif);
+  cursor: pointer;
+  user-select: none;
+  animation: play-fade 0.14s ease-out;
+}
+@keyframes play-fade { from { opacity: 0; } }
+
+.play-overlay-title { margin-bottom: 0.3em; color: var(--bright, #f2f3f5); font: 700 clamp(38px, calc(var(--s, 1px) * 50), 82px) / 1.1 var(--sign, "Avenir Next Condensed", "Arial Narrow", sans-serif); }
+.play-overlay-retry { color: var(--bright, #f2f3f5); font-weight: 600; }
+/* With the keys listed (js/hud.js showControls) the plain lines are not needed. */
+.charted .play-overlay-hint { display: none; }
+/* js/hud.js: that screen is up, and what is behind it is quiet. */
+body.waiting :is(#scorebar, .panels, #killfeed, #fpstats, #need, #prompt, #progress, #banner, #hurt, .play-line, #minimap, .board) { visibility: hidden; }
+
+/* ---- one line of news: "You are out. Watching Ally 1." ---- */
+
+.play-line {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--s, 1px) * 28);
+  transform: translateX(-50%);
+  z-index: 15;
+  color: var(--ink, #f2f3f5);
+  font: 600 calc(var(--s, 1px) * 18) / 1.3 var(--text-face, "Avenir Next", "Segoe UI", system-ui, sans-serif);
+  text-shadow: var(--edge, 0 1px #0c0d0f, 1px 0 #0c0d0f, 0 -1px #0c0d0f, -1px 0 #0c0d0f);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+body:not(.play) .play-line { bottom: 104px; }
+
+/* ---- settings and sound: at hand while the mouse is let go, out of the way while playing ---- */
+
+.play-gear, .audio-button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--silver, #c9ccd1);
+  font-size: 0;
+  cursor: pointer;
+}
+.play-gear:hover, .audio-button:hover { color: var(--bright, #f2f3f5); }
+.play-gear:focus-visible, .audio-button:focus-visible { outline: 2px solid var(--bright, #f2f3f5); outline-offset: -2px; }
+/* The drawings stand in for the buttons' own letters. */
+.play-gear::before, .audio-button::before { content: ""; display: block; width: 18px; height: 18px; margin: auto; background: currentColor; -webkit-mask: var(--drawn) center / contain no-repeat; mask: var(--drawn) center / contain no-repeat; }
+.play-gear::before { --drawn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M0 3H11V6H0ZM17 3H22V6H17ZM12 0H16V9H12ZM0 16H4V19H0ZM10 16H22V19H10ZM5 13H9V22H5Z'/%3E%3C/svg%3E"); }
+.audio-button::before { --drawn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M0 7H4V15H0ZM5 7L12 1V21L5 15ZM14 7H16.5V15H14ZM18.5 3H21V19H18.5Z'/%3E%3C/svg%3E"); }
+.audio-button.muted::before { --drawn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M0 7H4V15H0ZM5 7L12 1V21L5 15ZM14 8.6L15.6 7L22 13.4L20.4 15ZM20.4 7L22 8.6L15.6 15L14 13.4Z'/%3E%3C/svg%3E"); }
+
+.play-gear { position: fixed; right: 20px; bottom: 16px; z-index: 30; }
+.play-overlay[hidden] ~ .play-gear { visibility: hidden; }
+
+.play-settings {
+  position: fixed;
+  right: 20px;
+  bottom: 60px;
+  z-index: 30;
+  width: 290px;
+  padding: 16px 20px 18px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  align-items: center;
+  background: var(--black, #0c0d0f);
+  color: var(--bright, #f2f3f5);
+  font: 15px/1.35 var(--text-face, "Avenir Next", "Segoe UI", system-ui, sans-serif);
+}
+.play-settings-label { grid-column: 1 / -1; margin-top: 4px; font-weight: 600; }
+.play-slider { width: 100%; margin: 0; accent-color: var(--silver, #c9ccd1); }
+.play-slider:focus-visible, .play-settings-check input:focus-visible, .play-settings-choice input:focus-visible { outline: 2px solid var(--bright, #f2f3f5); outline-offset: 3px; }
+.play-readout { font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
+.play-settings-unit { grid-column: 1 / -1; font-size: 13px; color: var(--silver, #c9ccd1); }
+.play-settings-check { grid-column: 1 / -1; display: flex; gap: 10px; align-items: baseline; margin-top: 10px; }
+.play-settings-check input { width: 17px; height: 17px; margin: 0; transform: translateY(3px); accent-color: var(--silver, #c9ccd1); }
+.play-settings-choice { grid-column: 1 / -1; display: flex; gap: 18px; align-items: baseline; margin: 12px 0 0; padding: 0; border: 0; }
+.play-settings-choice legend { float: left; margin-right: 18px; padding: 0; font-weight: 600; } /* floated: on the choices' own line */
+.play-settings-choice label { display: flex; gap: 7px; align-items: baseline; cursor: pointer; }
+.play-settings-choice input { width: 15px; height: 15px; margin: 0; transform: translateY(2px); accent-color: var(--silver, #c9ccd1); }
+
+.play-settings-keys { grid-column: 1 / -1; margin-top: 12px; }
+.play-settings-keys summary { font-weight: 600; cursor: pointer; }
+.play-settings-keys .play-keys { max-height: min(46vh, 420px); margin-top: 8px; padding-right: 8px; overflow-y: auto; scrollbar-width: thin; }
+
+.audio-bar { position: fixed; right: 20px; bottom: 26px; z-index: 30; display: flex; align-items: center; gap: 8px; }
+body.replay .audio-bar { bottom: 46px; }
+.audio-compact { width: 84px; margin: 0; accent-color: var(--silver, #c9ccd1); }
+body:not(.play) .audio-button { color: var(--ink, #f2f3f5); filter: drop-shadow(1px 0 0 #0c0d0f) drop-shadow(-1px 0 0 #0c0d0f); }
+/* Page-level pieces of play mode (body.play is set when the address has ?play=). */
+body.play #cams { display: none; }
+body.play .audio-bar { right: 62px; bottom: 16px; }
+body.play .audio-compact { display: none; }
+body.play:not(.waiting) .audio-bar { visibility: hidden; }
+
+/* ---- the smoke map (js/smokemap.js), held up in the hands with Q: the game stays visible round it ---- */
+
+.smoke-map {
+  position: fixed;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  z-index: 18;
+  color: var(--bright, #f2f3f5);
+  font: 600 calc(var(--s, 1px) * 18) / 1.3 var(--text-face, "Avenir Next", "Segoe UI", system-ui, sans-serif);
+  text-align: center;
+  text-shadow: var(--edge, 0 1px #0c0d0f, 1px 0 #0c0d0f, 0 -1px #0c0d0f, -1px 0 #0c0d0f);
+  pointer-events: none;
+  user-select: none;
+}
+.smoke-map[hidden] { display: none; }
+.smoke-map canvas { display: block; }
+.smoke-map-hint { margin-top: 10px; }
+.friends .smoke-map-hint { display: none; }
+body.mapping #banner { visibility: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .smoke-map { animation: smoke-map-up 0.14s ease-out; }
+  @keyframes smoke-map-up { from { transform: translate(-50%, -49%); opacity: 0; } }
+}

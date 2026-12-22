@@ -1,0 +1,5 @@
+This page holds, beside its own code:
+three.js (MIT): vendor/THREE-LICENSE
+Pyodide 314.0.8 (MPL-2.0), unchanged: https://github.com/pyodide/pyodide
+Python 3.14 (PSF licence): https://docs.python.org/3/license.html
+NumPy (BSD-3-Clause), unchanged: https://numpy.org

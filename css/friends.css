@@ -1,0 +1,97 @@
+/* The friends server's start page: a live match of the bots, dark and without its colours, and the words on it at the
+   lower left. Three sizes of type: the title, the text, the small print. */
+
+* { box-sizing: border-box; }
+
+body {
+  color-scheme: dark;
+  --text: clamp(16px, calc(var(--s) * 17), 27px);
+  --small: clamp(14px, calc(var(--s) * 14), 22px);
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-end;
+  background: var(--black);
+  color: var(--bright);
+  font: var(--text) / 1.5 var(--text-face);
+}
+
+/* Dark enough that silver reads on the brightest it can show, the white of a flash. */
+#stage { position: fixed; inset: 0; }
+#stage iframe { width: 100%; height: 100%; border: 0; opacity: 0; filter: grayscale(1) contrast(1.6) brightness(0.24); pointer-events: none; transition: opacity 0.4s; }
+#stage iframe.on { opacity: 1; }
+
+main { position: relative; width: calc(26 * var(--text) + 2 * var(--side)); --side: clamp(24px, 6.6vw, 170px); padding: 40px var(--side) clamp(32px, 9vh, 130px); transition: opacity 0.18s; }
+.leaving main, .leaving #stage { opacity: 0; transition: opacity 0.18s; }
+
+h1 { margin: 0 0 0.16em; font: 700 clamp(38px, calc(var(--s) * 50), 82px) / 1.1 var(--sign); letter-spacing: -0.005em; }
+p { margin: 0; color: var(--silver); text-wrap: pretty; }
+
+form { margin-top: 1.9em; }
+fieldset { display: flex; gap: 1.6em; margin: 0; padding: 0; border: 0; }
+fieldset label { display: flex; align-items: center; gap: 0.6em; color: var(--silver); cursor: pointer; }
+fieldset label:hover, fieldset input:checked + span { color: var(--bright); }
+input { appearance: none; flex: none; display: grid; place-items: center; width: 1.05em; height: 1.05em; margin: 0; border: 1.5px solid var(--silver); cursor: pointer; }
+input::before { content: ""; width: 56%; height: 56%; background: var(--bright); transform: scale(0); }
+input:checked { border-color: var(--bright); }
+input:checked::before { transform: none; }
+[type="radio"], [type="radio"]::before { border-radius: 50%; }
+
+.agree { display: flex; gap: 0.75em; margin-top: 1.1em; color: var(--silver); font-size: var(--small); line-height: 1.45; cursor: pointer; }
+.agree input { width: 1.27em; height: 1.27em; margin-top: 0.1em; }
+
+/* What is still missing, or went wrong, stands beside the button, so nothing moves when it is said. */
+.go { display: flex; align-items: center; gap: 1.3em; margin-top: 1.5em; }
+#notice { color: var(--bright); }
+#play:not([hidden]) + #notice { margin: -1em 0; font-size: var(--small); line-height: 1.4; }
+
+#play {
+  flex: none;
+  min-width: 9em;
+  padding: 0.6em 1em;
+  border: 0;
+  background: var(--silver);
+  color: var(--black);
+  font: 700 var(--text) / 1.3 var(--text-face);
+  cursor: pointer;
+}
+#play:hover:not(:disabled) { background: var(--bright); }
+#play:active:not(:disabled) { transform: scale(0.98); }
+#play:disabled { cursor: default; }
+
+.more { display: flex; flex-wrap: wrap; gap: 0 1.7em; margin-top: 1.6em; font-size: var(--small); }
+summary, #forget { padding: 0; border: 0; background: none; color: var(--silver); font: inherit; list-style: none; text-decoration: underline; text-decoration-color: var(--grey); text-underline-offset: 0.3em; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary:hover, #forget:hover, details[open] summary { color: var(--bright); text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--bright); outline-offset: 5px; }
+
+/* How the game goes and its keys, beside the words on the left: read here, for the match says none of it. */
+#how { position: relative; flex: 1 1 0; max-width: calc(43 * var(--small)); margin-left: auto; padding: 40px clamp(24px, 6.6vw, 170px) clamp(32px, 9vh, 130px) 0; font-size: var(--small); transition: opacity 0.18s; }
+.leaving #how { opacity: 0; }
+h2 { margin: 0 0 0.5em; font: 700 calc(1.6 * var(--small)) / 1.2 var(--sign); }
+#rules { display: grid; grid-template-columns: auto 1fr; gap: 0.4em 1.4em; margin: 0 0 1.9em; color: var(--silver); line-height: 1.4; }
+#rules dt { color: var(--bright); font-weight: 600; }
+#rules dd { margin: 0; text-wrap: pretty; }
+#how .play-keys { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(8, auto); grid-auto-flow: column; gap: 0.15em 2.6em; }
+
+.skirmish .play-keys-row[data-action="use"] { display: none; }
+
+/* The page without a server (web.html): a still picture behind it, two games, three maps. */
+.web #stage { background: url("../game/back.jpg") center / cover; filter: grayscale(1) contrast(1.5) brightness(0.24); }
+.kinds { flex-direction: column; gap: 0.7em; }
+.kinds b { display: inline-block; min-width: 2.6em; color: var(--bright); }
+#record { margin-top: 1.4em; }
+.maps { gap: 1em; margin-top: 1.5em; }
+.maps label { flex-direction: column; gap: 0.35em; font-size: var(--small); }
+.maps input { position: absolute; opacity: 0; }
+.maps canvas { display: block; height: calc(8.6 * var(--text)); width: auto; outline: 1px solid var(--grey); opacity: 0.62; }
+.maps label:hover canvas { opacity: 0.85; }
+.maps input:checked + canvas { outline: 2px solid var(--bright); opacity: 1; }
+.maps input:checked ~ span { color: var(--bright); font-weight: 600; }
+.maps input:focus-visible + canvas { outline: 3px solid var(--bright); outline-offset: 3px; }
+
+@media (max-width: 900px) {
+  body { display: block; }
+  main { width: 100%; max-width: 520px; padding-bottom: 0; }
+  #how { max-width: 520px; margin: 0; padding-left: clamp(24px, 6.6vw, 170px); }
+}
