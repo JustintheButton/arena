@@ -11,6 +11,12 @@ const BASE = {
   // Somebody at work on the device (devicesound.js), heard as far as a step: what the bots are told of a defuse.
   plantstart: 0.95, planting: 0.7, defusestart: 1.0, defusing: 0.75, defusehalf: 0.8,
 };
+const WORK = new Set(["plantstart", "planting", "defusestart", "defusing", "defusehalf"]);
+/**
+ * Work on the device stays plain to hear up to its range, unlike a step: it is a cue somebody waits for, under a beep that
+ * the whole map hears. fade: 1 beside it, 0 at STEP_RANGE; the last tenth of the range takes it down to nothing.
+ */
+const workFade = (fade) => (0.25 + 0.75 * fade) * Math.min(1, fade / 0.1);
 // What the whole map hears: [the gain beside it, the least of it far away]. The page tells everybody of these anyway.
 const FAR = { beep: [0.5, 0.09], beeplast: [0.6, 0.14], planted: [0.75, 0.42], defused: [0.8, 0.5], blast: [1.0, 0.6] };
 // What the player hears of their own sounds: centred, at a fixed level.
@@ -34,7 +40,7 @@ export const RECORDINGS = {
   swing: { files: 4, level: 0.7 }, cut: { files: 2, level: 0.6 }, scrape: { files: 2, level: 0.8 },
   plantstart: { files: 1, level: 0.55 }, planting: { files: 6, level: 1.1 }, planted: { files: 1, level: 0.85, steady: true },
   beep: { files: 1, level: 0.5, steady: true }, beeplast: { files: 1, level: 0.5, steady: true },
-  defusestart: { files: 1, level: 0.6 }, defusing: { files: 4, level: 0.5 },
+  defusestart: { files: 1, level: 0.8 }, defusing: { files: 4, level: 0.7 },
   defusehalf: { files: 1, level: 0.9, steady: true }, defused: { files: 1, level: 0.85, steady: true },
   blast: { files: 1, level: 1 },
 };
@@ -101,7 +107,7 @@ export function soundParams(listener, sound, options = {}) {
   } else {
     if (dist >= STEP_RANGE) return null;
     const fade = 1 - dist / STEP_RANGE;
-    gain = (BASE[sound.kind] ?? 0.6) * fade * fade;
+    gain = (BASE[sound.kind] ?? 0.6) * (WORK.has(sound.kind) ? workFade(fade) : fade * fade);
   }
 
   // Direction on the floor plane: right is (cos yaw, 0, -sin yaw), forward is (-sin yaw, 0, -cos yaw).
