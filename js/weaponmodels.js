@@ -115,10 +115,13 @@ function buildRifle() {
   body.block([-0.0135, 0.007, 0.63], [0.0135, 0.017, 0.64], STEEL, { bevel: 0.001 });
   // Rail, rear block and front post.
   body.block([-0.0085, 0.042, -0.04], [0.0085, 0.05, 0.43], BLACK, { bevel: 0.002 });
-  body.slab([[0.012, 0.05], [0.02, 0.082], [0.034, 0.088], [0.086, 0.088], [0.096, 0.078], [0.1, 0.05]], 0.034, BLACK, { bevel: 0.006 }); // sight
-  body.block([-0.0115, 0.0585, 0.0945], [0.0115, 0.0815, 0.0995], STEEL, { bevel: 0.002 }); // its glass, front...
-  body.block([-0.0115, 0.0585, 0.0125], [0.0115, 0.0805, 0.0165], SILVER, { bevel: 0.001 }); // ...and back
-  body.slab([[0.398, 0.05], [0.408, 0.076], [0.416, 0.076], [0.424, 0.05]], 0.008, BLACK, { bevel: 0.002 });
+  // The sight: a low block with an open frame on it, to look through (sights.js).
+  body.slab([[0.0, 0.05], [0.006, 0.058], [0.094, 0.058], [0.1, 0.05]], 0.034, BLACK, { bevel: 0.002 });
+  for (const x of [-0.0235, 0.0235]) body.slab([[0.05, 0.05], [0.056, 0.106], [0.072, 0.106], [0.092, 0.05]], 0.004, BLACK, { x, bevel: 0.001 });
+  body.block([-0.0255, 0.102, 0.0555], [0.0255, 0.1065, 0.0725], BLACK, { bevel: 0.001 });
+  body.block([-0.0255, 0.05, 0.05], [0.0255, 0.0585, 0.092], BLACK, { bevel: 0.002 });
+  body.block([0.0255, 0.054, 0.06], [0.0295, 0.066, 0.072], STEEL, { bevel: 0.001 }); // its dial
+  body.slab([[0.398, 0.05], [0.408, 0.062], [0.416, 0.062], [0.424, 0.05]], 0.008, BLACK, { bevel: 0.002 });
   // Grip and trigger guard.
   body.slab([[-0.052, -0.026], [0.0, -0.032], [-0.022, -0.124], [-0.03, -0.13], [-0.078, -0.122], [-0.08, -0.112]], 0.036, BLACK, { bevel: 0.007 });
   body.slab([[0.0, -0.032], [0.008, -0.064], [0.062, -0.064], [0.068, -0.056], [0.06, -0.058], [0.014, -0.058], [0.008, -0.034]], 0.012, BLACK, { bevel: 0.002 });
@@ -131,7 +134,7 @@ function buildRifle() {
   bolt.block([-0.046, -0.006, -0.012], [-0.02, 0.006, 0.008], STEEL, { bevel: 0.003 });
   return {
     body: body.build(), mag: mag.build(), bolt: bolt.build(),
-    muzzle: [0, 0.012, -0.665], port: [0.028, 0.012, -0.054], support: [0, -0.03, -0.315],
+    sight: [0, 0.08, -0.064], eye: 0.29, muzzle: [0, 0.012, -0.665], port: [0.028, 0.012, -0.054], support: [0, -0.03, -0.315],
     magAt: [0, -0.05, -0.109], boltAt: [0, 0.03, -0.15], boltTravel: 0.075,
   };
 }
@@ -157,7 +160,7 @@ function buildSidearm() {
   mag.slab([[-0.052, -0.044], [-0.006, -0.05], [-0.008, -0.06], [-0.056, -0.054]], 0.03, BLACK, { bevel: 0.003 });
   return {
     body: body.build(), mag: mag.build(), bolt: slide.build(),
-    muzzle: [0, 0.014, -0.172], port: [0.018, 0.022, -0.054], support: [-0.018, -0.062, 0.006],
+    sight: [0, 0.0405, 0.03], eye: 0.42, muzzle: [0, 0.014, -0.172], port: [0.018, 0.022, -0.054], support: [-0.018, -0.062, 0.006],
     magAt: [0, -0.066, 0.0], boltAt: [0, -0.004, 0], boltTravel: 0.034,
   };
 }
@@ -192,7 +195,7 @@ function once(key, make) {
 /**
  * A weapon: geometries `body`, `mag` and `bolt` (the rifle's handle, the sidearm's slide; null for
  * the knife) and points in its own space: `muzzle` (the knife's: its tip), `port`, `support` (the left hand's place),
- * `magAt`, `boltAt`, and `boltTravel`, how far the bolt runs back. Shared: never dispose of them.
+ * `magAt`, `boltAt`, `sight` (what the eye looks through, `eye` metres from it; not the knife's), and `boltTravel`, how far the bolt runs back. Shared: never dispose of them.
  */
 export function weaponModel(id) {
   return once(`w${id}`, () => BUILD[id]());

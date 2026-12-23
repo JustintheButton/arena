@@ -1,5 +1,6 @@
 // The three.js camera: applies camview results, and handles free-camera input.
 import * as THREE from "../vendor/three.module.js";
+import { zoomedFov } from "./sights.js";
 import { firstPersonView, topDownView, defaultFreeCamera, moveFreeCamera, lookFreeCamera } from "./camview.js";
 
 /** Camera modes: "top", "free", or a slot number (0 to the hello's slots - 1; keys 1 to 9 and 0) for first person. */
@@ -18,6 +19,7 @@ export class CameraRig {
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.05, 250);
     this.camera.rotation.order = "YXZ";
     this.mode = "top";
+    this.zoom = 1; // how many times nearer a first-person picture is (sights.js)
     this.free = null;
     this.held = new Set();
     this.shift = false;
@@ -74,6 +76,7 @@ export class CameraRig {
     let view;
     if (isFirstPerson(this.mode) && frame && frame.players[this.mode]) {
       view = firstPersonView(frame.players, this.mode, hello.body, hello.rules.hfov_deg, aspect, hello);
+      view.fov = zoomedFov(view.fov, this.zoom);
     } else if (this.mode === "free" && this.free) {
       const input = { forward: 0, right: 0, up: 0, fast: this.shift };
       for (const code of this.held) {

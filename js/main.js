@@ -45,6 +45,7 @@ import { barrierEdges, objectiveOf, endReason, deviceView, deviceEffects, object
 import { PHASE_ROUND_OVER, PHASE_LIVE, teamOf } from "./protocol.js";
 import { DeviceSounds } from "./devicesound.js";
 import { KeyBinds, useBinds } from "./keybinds.js";
+import { Sights } from "./sights.js";
 import { KillCam, checkKillcam } from "./killcam.js";
 import { Minimap } from "./minimap.js";
 import { Scoreboard, checkTally } from "./scoreboard.js";
@@ -82,6 +83,7 @@ const rig = new CameraRig(canvas);
 const effects = new Effects(world.scene);
 const bursts = new Bursts(world.scene); // shots, hits, kills and the device in a game with the three weapons
 const hands = new ViewModel(); // ...and the weapon in the hands of the player whose eyes the camera is at
+const sights = new Sights(); // ...and that weapon at the eye, while the player holds the button for it
 const lessMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)") ?? null;
 function calm() {
   hands.reduced = bursts.calm = Boolean(lessMotion?.matches);
@@ -535,6 +537,9 @@ function chooseCamera(frame) {
 function draw(frame, dt, now, replay = null) {
   if (replay && rig.mode !== replay.killer) setCamera(replay.killer);
   const own = !replay && play && play.slot !== null ? chooseCamera(frame) : null;
+  sights.update(dt, Boolean(weapons && own && play.aiming && !(frame.objective?.use[play.slot] > 0)), weapons ? own : null, hands.reduced);
+  rig.zoom = sights.zoom;
+  play?.setLookScale(1 / sights.zoom);
   const view = rig.update(dt, frame, hello, width / height);
   if (own) {
     view.yaw = play.view().yaw + own.recoil_yaw;
@@ -804,7 +809,8 @@ function drawHands(frame, fpSlot, own, dt, replay) {
   const map = Boolean(own && play.smokeMap);
   if (map) fitMapBoard();
   const hold = map ? "map" : using ? (frame.objective.planted ? "defuse" : "plant") : null;
-  hands.update(dt, hold, own ? play.placing()?.kind ?? null : null, rig.camera);
+  hands.update(dt, hold, own ? play.placing()?.kind ?? null : null, rig.camera, own ? sights.up : 0);
+  hud.crosshair.classList.toggle("sights", Boolean(own) && sights.up > 0.5);
   if (audio && handsHeard(fpSlot, replay)) for (const cue of hands.cues) audio.hands(cue);
 }
 
@@ -972,6 +978,9 @@ if (play) {
       pressWeapon: (id) => play.pressWeapon(id),
       wheelWeapon: (deltaY) => play.wheelWeapon(deltaY),
       wantedWeapon: () => play.wantedWeapon(),
+      // Looking down the sights, as the right button does.
+      pressAim: (on) => play.pressAim(on),
+      get sights() { return { up: sights.up, zoom: sights.zoom }; },
       get smokeMap() { return play.smokeMap; },
       chooseOnMap: () => play.chooseOnMap(),
       get placesSent() { return play.placesSent; },

@@ -9,6 +9,7 @@ export function controlRows({ weapons = true, abilities = true, map = true, obje
   return [
     [["forward", "left", "back", "right"].map(keyFor).join(" "), "Move"],
     ["Mouse", keyFor("fire") === "Click" ? "Look, click to shoot" : `Look (${keyFor("fire")} shoots)`],
+    ...(weapons ? [[keyFor("aim"), "Hold to look down the sights"]] : []),
     ...(weapons ? [[["rifle", "sidearm", "knife"].map(keyFor).join(" "), "Rifle, sidearm, knife: lighter runs faster"]] : []),
     [keyFor("reload"), "Reload"],
     [keyFor("jump"), "Jump"],

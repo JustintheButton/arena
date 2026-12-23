@@ -78,6 +78,9 @@ export function createPlay(options) {
   let names = [];
   let teams = null; // the hello, when every slot in it names its team (matesOf); null: two equal teams by slot order
   let locked = false;
+  let aiming = false; // the button for the sights is down
+  let lookScale = 1; // the picture's nearness slows the mouse as much (setLookScale)
+  let clickMenu = false; // the left button went down with Ctrl: on a Mac that raises a context menu
   let driven = false; // a test hook is feeding input, standing in for pointer lock
   let dead = false;
   let mate = null; // the teammate's slot while we are dead, else null
@@ -280,7 +283,7 @@ export function createPlay(options) {
       drawMap();
       return;
     }
-    const { dyaw, dpitch } = mouseToTurn(dx, dy, sens);
+    const { dyaw, dpitch } = mouseToTurn(dx, dy, sens * lookScale);
     aim.apply(dyaw, dpitch, now());
     pendingYaw += dyaw;
     pendingPitch += dpitch;
@@ -289,6 +292,7 @@ export function createPlay(options) {
   function releaseAll() {
     held.clear();
     down.clear();
+    aiming = false;
     placer.cancel();
     closeMap();
     options.onBoard?.(false); // the key's own letting go may never be heard
@@ -331,6 +335,9 @@ export function createPlay(options) {
     } else if (action in WEAPON_OF) {
       if (!weapons) return false;
       if (!repeat) wantWeapon(WEAPON_OF[action]);
+    } else if (action === "aim") {
+      if (!weapons) return false;
+      aiming = true; // the page's own picture (sights.js): the game is not told
     } else if (action === "fire" && smokeMap.isOpen) {
       if (!repeat) chooseOnMap();
     } else {
@@ -344,6 +351,7 @@ export function createPlay(options) {
     const action = binds.of(code);
     if (action === null) return false;
     if (action === "board") options.onBoard?.(false);
+    else if (action === "aim") aiming = false;
     else if (action === "smoke" || action === "flash") {
       if (!abilities) return false;
       releasePlace(action);
@@ -357,7 +365,8 @@ export function createPlay(options) {
 
   function onMouseDown(e) {
     if (!locked) return;
-    if (e.button === 2) { // the right button drops a smoke or flash being aimed
+    clickMenu = e.button === 0 && e.ctrlKey;
+    if (e.button === 2 && (smokeMap.isOpen || placer.holding !== null)) { // the right button drops a smoke or flash being aimed
       placer.cancel();
       if (smokeMap.isOpen && smokeMap.state.chosen === null) closeMap();
     } else if (e.button === 0 && smokeMap.isOpen) chooseOnMap(); // a click on the map, whatever shoots
@@ -375,12 +384,12 @@ export function createPlay(options) {
     e.preventDefault();
   }
 
-  // A context menu (Ctrl+click on a Mac, or the right button) can swallow the mouseup, so fire
-  // is let go when one is raised.
+  // The context menu of a Ctrl+click on a Mac can swallow the mouseup, so fire is let go when one is raised. The right
+  // button's own leaves the shooting alone: it is held to look down the sights.
   function onContextMenu(e) {
     if (!locked) return;
     e.preventDefault();
-    letGo("Mouse0");
+    if (clickMenu) letGo("Mouse0");
   }
 
   // Ctrl+W (crouch while walking) closes a tab and the browser does not let a page cancel it;
@@ -391,6 +400,7 @@ export function createPlay(options) {
   }
 
   function onMouseUp(e) {
+    clickMenu = false;
     letGo(`Mouse${e.button}`);
   }
 
@@ -635,6 +645,14 @@ export function createPlay(options) {
     placing() {
       return playMode && !dead && abilities ? placer.aimed() : null;
     },
+    /** Whether the player holds the button for the sights with the hands free for it. */
+    get aiming() {
+      return playMode && !dead && aiming && !smokeMap.isOpen && placer.holding === null;
+    },
+    /** The turn of a mouse move, as a share of the usual one: less while the picture is nearer. */
+    setLookScale(share) {
+      lookScale = share;
+    },
     /** The weapon asked for and not yet in the hand (its id), or null. */
     wantedWeapon() {
       if (!weapons || !playMode || dead) return null;
@@ -664,6 +682,12 @@ export function createPlay(options) {
     cancelPlace() {
       placer.cancel();
       closeMap();
+    },
+    /** ...for the button of the sights, */
+    pressAim(on) {
+      beforeEngaging();
+      driven = true;
+      aiming = on;
     },
     /** ...and for 1, 2 and 3 (a weapon's id) and the wheel through the weapons. */
     pressWeapon(id) {

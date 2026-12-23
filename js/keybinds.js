@@ -1,6 +1,7 @@
 // Which key or mouse button does what in play mode, as the player set it: kept in the browser, changed in the settings
 // (js/keysettings.js). Pure but for the storage it is given. A code is a KeyboardEvent.code, or "Mouse0" (left), "Mouse1"
-// (middle), "Mouse3", "Mouse4" (the side buttons). The right button stays what it is: it drops a smoke or flash being aimed.
+// (middle), "Mouse2" (right), "Mouse3", "Mouse4" (the side buttons). Whatever the right button does, it first drops a smoke or
+// flash being aimed.
 import { KNIFE, RIFLE, SIDEARM } from "./weapons.js";
 
 const KEPT = "arena.play.keys";
@@ -15,6 +16,7 @@ export const ACTIONS = [
   ["crouch", "Crouch", ["KeyC", "ControlLeft"]],
   ["walk", "Walk quietly", ["ShiftLeft"]],
   ["fire", "Shoot", ["Mouse0"]],
+  ["aim", "Look down the sights", ["Mouse2"]],
   ["reload", "Reload", ["KeyR"]],
   ["use", "Plant or defuse", ["KeyE"]],
   ["smoke", "Smoke", ["KeyQ"]],
@@ -27,14 +29,14 @@ export const ACTIONS = [
 /** The actions that take a weapon in hand, and which. */
 export const WEAPON_OF = { rifle: RIFLE, sidearm: SIDEARM, knife: KNIFE };
 /** What the page itself uses: the pause, the settings, the keys on screen, the sound. */
-const TAKEN = new Set(["Escape", "KeyO", "KeyK", "KeyM", "Mouse2"]);
+const TAKEN = new Set(["Escape", "KeyO", "KeyK", "KeyM"]);
 
 const NAMES = {
   Space: "Space", Tab: "Tab", Enter: "Enter", Backspace: "Backspace", CapsLock: "Caps", ShiftLeft: "Shift", ShiftRight: "Right Shift",
   ControlLeft: "Ctrl", ControlRight: "Right Ctrl", AltLeft: "Alt", AltRight: "Right Alt", MetaLeft: "Cmd", MetaRight: "Right Cmd",
   ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]",
   Backslash: "\\", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/",
-  Mouse0: "Click", Mouse1: "Middle click", Mouse3: "Mouse 4", Mouse4: "Mouse 5",
+  Mouse0: "Click", Mouse1: "Middle click", Mouse2: "Right click", Mouse3: "Mouse 4", Mouse4: "Mouse 5",
 };
 
 /** A code in a word: "W", "1", "Shift", "Mouse 4". */

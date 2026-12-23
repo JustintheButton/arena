@@ -2,7 +2,8 @@
 // narrower lens (so the weapon is not stretched at the picture's edge) and its own depth (so it never sinks into a
 // wall). viewmotion.js says where everything is; this file holds the shapes and draws them.
 //
-// It keeps to the lower right, clear of the crosshair, and shows nothing about anybody else.
+// It keeps to the lower right, clear of the crosshair, and shows nothing about anybody else. Looking down the sights
+// (sights.js) brings the weapon to the middle, its sight round the crosshair.
 import * as THREE from "../vendor/three.module.js";
 import { KNIFE, RIFLE, SIDEARM } from "./weapons.js";
 import { REST, ViewMotion } from "./viewmotion.js";
@@ -10,6 +11,7 @@ import { BLACK, GLOVE, Pieces, SILVER, SLEEVE, STEEL, TEAM, canister, forearm, l
 
 const FOV = 50; // degrees, up and down: the lens of the hands, not of the game
 const EDGE = 0x0b0c0e;
+const STEADIED = 0.3; // how much of the weapon's own movement is left with it at the eye
 const FLASH_TIME = 0.045; // seconds a muzzle flash stands
 const TRAIL_TIME = 0.085; // seconds the blade's trail lasts behind it...
 const TRAIL_POINTS = 28; // ...and the places it is drawn through
@@ -109,6 +111,7 @@ export class ViewModel {
     this.flashMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
     this.trailMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false });
     this.visible = false;
+    this.sights = 0;
     this.team = null;
     this.slot = null;
     this.reduced = false;
@@ -246,9 +249,11 @@ export class ViewModel {
 
   /**
    * One frame. `s` holds viewmotion's inputs (this.input, filled by the caller); `hold`: "map", "plant", "defuse" or
-   * null; `can`: "smoke", "flash" or null; `camera`: the world's, for the light.
+   * null; `can`: "smoke", "flash" or null; `camera`: the world's, for the light; `sights`: 0 from the hip to 1 with
+   * the weapon at the eye.
    */
-  update(dt, hold, can, camera) {
+  update(dt, hold, can, camera, sights = 0) {
+    this.sights = sights;
     const s = this.input;
     const m = this.motion;
     s.busy = hold !== null;
@@ -273,7 +278,7 @@ export class ViewModel {
     this.poseHeld(m, hold, dt);
 
     this.flashAge += dt;
-    this.flash.visible = shown && this.flashAge - dt < FLASH_TIME;
+    this.flash.visible = shown && this.flashAge - dt < FLASH_TIME && sights < 0.5; // at the eye it would stand before the target
     this.trail.draw(m.shown === KNIFE && shown);
     // The sun stands still in the world, so the light runs over the weapon as the view turns.
     this.sun.position.copy(this.sunAt).applyQuaternion(this.q.copy(camera.quaternion).invert());
@@ -286,6 +291,7 @@ export class ViewModel {
     this.weapons.forEach((w, id) => (w.root.visible = id === m.shown));
     const w = this.weapons[m.shown];
     const at = w.model;
+    if (this.sights > 0 && at.sight) this.toEye(g, m, at);
     if (w.mag) {
       w.mag.visible = m.magSeen;
       w.mag.position.set(at.magAt[0] + m.mag[0], at.magAt[1] + m.mag[1], at.magAt[2] + m.mag[2]);
@@ -318,6 +324,16 @@ export class ViewModel {
     this.arm(this.armR, this.b.applyMatrix4(g.matrix), ELBOW_R);
     this.b.set(0, -0.026, 0.035).applyQuaternion(this.q).add(this.a);
     this.arm(this.armL, this.b, ELBOW_L);
+  }
+
+  /** The weapon on its way to the eye: its sight in the middle of the picture, the stride and the kick much less in it. */
+  toEye(g, m, { sight, eye }) {
+    const k = this.sights;
+    const rest = REST[m.shown];
+    const moved = (i) => STEADIED * (m.gun[i] - rest[i]);
+    this.a.set(moved(0) - sight[0], moved(1) - sight[1], moved(2) - eye - sight[2]);
+    g.position.lerp(this.a, k);
+    g.rotation.set(m.gun[3] + (moved(3) - m.gun[3]) * k, m.gun[4] + (moved(4) - m.gun[4]) * k, m.gun[5] + (moved(5) - m.gun[5]) * k);
   }
 
   arm(mesh, wrist, elbow) {

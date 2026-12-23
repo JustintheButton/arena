@@ -211,6 +211,9 @@ body.play { --panels-end: calc(var(--s) * 18); }
 #crosshair::after { --bar: 7px 2px; left: 0; top: 11px; width: 24px; height: 2px; }
 #crosshair[data-hand="knife"]::before { display: none; }
 #crosshair.waiting::before, #crosshair.waiting::after { opacity: 0.35; }
+/* Down the sights: a dot. */
+#crosshair.sights::before, #crosshair.sights::after { display: none; }
+#crosshair.sights i { left: 10px; top: 10px; width: 4px; height: 4px; border-radius: 50%; }
 
 /* A hit: four ticks. The head: longer, with a dot over them. A kill: longer still, closing to a cross. */
 #hitmarker { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); opacity: 0; }

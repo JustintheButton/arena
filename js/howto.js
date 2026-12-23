@@ -14,6 +14,7 @@ export function howTo({ rounds, half = 1, lead = 1, weapons = true, skirmish = f
     ]),
     ["Smoke", `Hold ${keyFor("smoke")} for the map and click a spot.`],
     ["Flash", `Hold ${keyFor("flash")} to aim, let go to throw.`],
+    ...(weapons === false ? [] : [["Sights", `Hold ${keyFor("aim")} to look closer. Your shots are the same either way.`]]),
     ["Move", `${run}Walking is silent. Crouching steadies your shots.`],
   ];
 }

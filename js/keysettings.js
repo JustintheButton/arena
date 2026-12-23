@@ -60,8 +60,8 @@ export function keySettings(binds, changed = () => {}, { fold = true } = {}) {
     // The click that goes with this press must not open the next row or start the game, nor a side button leave the page;
     // the next click is the player's own again (a middle or side button makes none).
     const drop = (c) => { c.preventDefault(); c.stopImmediatePropagation(); };
-    for (const type of ["mouseup", "click", "auxclick"]) window.addEventListener(type, drop, true);
-    const done = () => setTimeout(() => { for (const type of ["mouseup", "click", "auxclick"]) window.removeEventListener(type, drop, true); }, 0);
+    for (const type of ["mouseup", "click", "auxclick", "contextmenu"]) window.addEventListener(type, drop, true);
+    const done = () => setTimeout(() => { for (const type of ["mouseup", "click", "auxclick", "contextmenu"]) window.removeEventListener(type, drop, true); }, 0);
     window.addEventListener("pointerup", done, { capture: true, once: true });
   };
 
